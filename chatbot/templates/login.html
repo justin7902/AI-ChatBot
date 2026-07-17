@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login | AI ChatBot</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+
+    background:#343541;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    height:100vh;
+}
+
+.card{
+
+    width:420px;
+
+    background:#202123;
+
+    padding:40px;
+
+    border-radius:15px;
+
+    box-shadow:0 0 20px rgba(0,0,0,.4);
+}
+
+.logo{
+
+    font-size:32px;
+
+    text-align:center;
+
+    margin-bottom:10px;
+}
+
+.title{
+
+    text-align:center;
+
+    color:white;
+
+    font-size:28px;
+
+    font-weight:bold;
+
+    margin-bottom:10px;
+}
+
+.subtitle{
+
+    color:#bbb;
+
+    text-align:center;
+
+    margin-bottom:30px;
+}
+
+.input-group{
+
+    margin-bottom:20px;
+}
+
+label{
+
+    display:block;
+
+    color:white;
+
+    margin-bottom:8px;
+}
+
+input{
+
+    width:100%;
+
+    padding:14px;
+
+    border:none;
+
+    border-radius:8px;
+
+    outline:none;
+
+    font-size:15px;
+
+    background:#40414F;
+
+    color:white;
+}
+
+input::placeholder{
+
+    color:#aaa;
+}
+
+button{
+
+    width:100%;
+
+    padding:15px;
+
+    border:none;
+
+    border-radius:8px;
+
+    background:#10A37F;
+
+    color:white;
+
+    font-size:16px;
+
+    cursor:pointer;
+
+    transition:.3s;
+}
+
+button:hover{
+
+    background:#0f8c6f;
+}
+
+.footer{
+
+    margin-top:25px;
+
+    text-align:center;
+
+    color:#bbb;
+}
+
+.footer a{
+
+    color:#10A37F;
+
+    text-decoration:none;
+
+    font-weight:bold;
+}
+
+.error{
+
+    color:#ff6b6b;
+
+    text-align:center;
+
+    margin-bottom:15px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="card">
+
+    <div class="logo">
+        🤖
+    </div>
+
+    <div class="title">
+        AI ChatBot
+    </div>
+
+    <div class="subtitle">
+        Sign in to continue
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="error">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        <div class="input-group">
+
+            <label>Username</label>
+
+            <input
+                type="text"
+                name="username"
+                placeholder="Enter username"
+                required
+            >
+
+        </div>
+
+        <div class="input-group">
+
+            <label>Password</label>
+
+            <input
+                type="password"
+                name="password"
+                placeholder="Enter password"
+                required
+            >
+
+        </div>
+
+        <button type="submit">
+            Login
+        </button>
+
+    </form>
+
+    <div class="footer">
+
+        Don't have an account?
+
+        <a href="{% url 'register' %}">
+            Register
+        </a>
+
+    </div>
+
+</div>
+
+</body>
+</html>

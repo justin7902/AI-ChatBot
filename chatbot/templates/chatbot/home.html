@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI ChatBot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif
+        }
+
+        body {
+            background: #343541;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden
+        }
+
+        .wrapper {
+            display: flex;
+            height: 100vh
+        }
+
+        .sidebar {
+            width: 280px;
+            background: #202123;
+            display: flex;
+            flex-direction: column;
+            padding: 20px
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px
+        }
+
+        .new-chat,
+        .history-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 12px;
+            font-size: 15px
+        }
+
+        .new-chat {
+            background: #10A37F;
+            color: #fff
+        }
+
+        .new-chat:hover {
+            background: #0f8c6f
+        }
+
+        .history-btn {
+            background: #444654;
+            color: #fff
+        }
+
+        .history-btn:hover {
+            background: #565869
+        }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+            display: none
+        }
+
+        .chat-item {
+            background: #2A2B32;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer
+        }
+
+        .chat-item.active {
+            background: #3d3f47
+        }
+
+        .logout-btn {
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            background: #d9534f;
+            color: #fff;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px
+        }
+
+        .logout-btn:hover {
+            background: #c9302c
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column
+        }
+
+        .chat-header {
+            background: #40414F;
+            padding: 20px;
+            font-size: 20px;
+            font-weight: bold
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 25px;
+            display: flex;
+            flex-direction: column
+        }
+
+        .empty-chat {
+            margin: auto;
+            text-align: center;
+            opacity: .7
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 14px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            line-height: 1.5
+        }
+
+        .user {
+            align-self: flex-end;
+            background: #10A37F
+        }
+
+        .bot {
+            align-self: flex-start;
+            background: #444654
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+            padding: 20px;
+            background: #40414F
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            outline: none
+        }
+
+        .chat-input button {
+            padding: 14px 22px;
+            border: none;
+            border-radius: 8px;
+            background: #10A37F;
+            color: #fff;
+            cursor: pointer
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="wrapper">
+
+        <div class="sidebar">
+
+            <div class="logo">🤖 AI Chat</div>
+
+            <button id="newChatBtn" class="new-chat">+ New Chat</button>
+
+            <button id="historyBtn" class="history-btn">📜 Chat History</button>
+
+            <div id="chatList" class="chat-list">
+                {% for conversation in conversations %}
+                <div class="chat-item {% if forloop.first %}active{% endif %}" data-id="{{ conversation.id }}">
+                    {{ conversation.title }}
+                </div>
+                {% endfor %}
+            </div>
+
+            <a href="{% url 'logout' %}" class="logout-btn">🚪 Logout</a>
+
+        </div>
+
+        <div class="chat-area">
+
+            <div class="chat-header">AI Assistant</div>
+
+            <div class="messages" id="messageContainer">
+                <div class="empty-chat">
+                    <h2>Start chatting</h2>
+                    <p>Create a new chat or open one from history.</p>
+                </div>
+            </div>
+
+            <div class="chat-input">
+                <input id="messageInput" type="text" placeholder="Type your message...">
+                <button id="sendBtn">Send</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        const chatList = document.getElementById("chatList");
+        const historyBtn = document.getElementById("historyBtn");
+        const newChatBtn = document.getElementById("newChatBtn");
+        const sendBtn = document.getElementById("sendBtn");
+        const messageInput = document.getElementById("messageInput");
+        const messageContainer = document.getElementById("messageContainer");
+
+        let currentConversation = document.querySelector(".chat-item.active")?.dataset.id || null;
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie) {
+                const cookies = document.cookie.split(";");
+                for (let cookie of cookies) {
+                    cookie = cookie.trim();
+                    if (cookie.startsWith(name + "=")) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        historyBtn.onclick = () => {
+            chatList.style.display = (chatList.style.display === "block") ? "none" : "block";
+        };
+
+        document.querySelectorAll(".chat-item").forEach(bindConversation);
+
+        function bindConversation(item) {
+            item.onclick = function () {
+                document.querySelectorAll(".chat-item").forEach(c => c.classList.remove("active"));
+                this.classList.add("active");
+                currentConversation = this.dataset.id;
+                loadConversation(currentConversation);
+            };
+        }
+
+        newChatBtn.onclick = function () {
+            fetch("/new-chat/", {
+                method: "POST",
+                headers: { "X-CSRFToken": getCookie("csrftoken") }
+            })
+                .then(r => r.json())
+                .then(data => {
+                    document.querySelectorAll(".chat-item").forEach(c => c.classList.remove("active"));
+                    const div = document.createElement("div");
+                    div.className = "chat-item active";
+                    div.dataset.id = data.id;
+                    div.textContent = data.title;
+                    chatList.prepend(div);
+                    bindConversation(div);
+                    chatList.style.display = "block";
+                    currentConversation = data.id;
+                    messageContainer.innerHTML = '<div class="empty-chat"><h2>New Conversation</h2><p>Start chatting...</p></div>';
+                });
+        };
+
+        sendBtn.onclick = sendMessage;
+        messageInput.addEventListener("keypress", e => { if (e.key === "Enter") sendMessage(); });
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (!message) return;
+            if (!currentConversation) { alert("Please create a new chat first."); return; }
+            fetch("/send-message/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": getCookie("csrftoken")
+                },
+                body: JSON.stringify({
+                    conversation_id: currentConversation,
+                    message: message
+                })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    messageContainer.querySelector(".empty-chat")?.remove();
+                    addMessage(data.user_message.content, "user");
+                    addMessage(data.assistant_message.content, "bot");
+                    const active = document.querySelector(".chat-item.active");
+                    if (active) active.textContent = data.conversation_title;
+                    messageInput.value = "";
+                });
+        }
+
+        function loadConversation(id) {
+            fetch(`/conversation/${id}/`)
+                .then(r => r.json())
+                .then(data => {
+                    messageContainer.innerHTML = "";
+                    if (data.messages.length === 0) {
+                        messageContainer.innerHTML = '<div class="empty-chat"><h2>No messages</h2></div>';
+                        return;
+                    }
+                    data.messages.forEach(msg => {
+                        addMessage(msg.content, msg.sender === "assistant" ? "bot" : "user");
+                    });
+                });
+        }
+
+        function formatPoints(text) {
+            // Split by line breaks or periods, filter empty strings
+            const parts = text.split(/\n|\.(\s|$)/).map(p => p.trim()).filter(p => p.length > 0);
+            if (parts.length <= 1) {
+                // No need for list, return escaped text
+                return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            }
+            const ul = document.createElement('ul');
+            parts.forEach(p => {
+                const li = document.createElement('li');
+                li.textContent = p;
+                ul.appendChild(li);
+            });
+            return ul.outerHTML;
+        }
+
+        function addMessage(text, type) {
+            const div = document.createElement("div");
+            div.className = "message " + type;
+            if (type === "bot") {
+                div.innerHTML = formatPoints(text);
+            } else {
+                div.textContent = text;
+            }
+            messageContainer.appendChild(div);
+            messageContainer.scrollTop = messageContainer.scrollHeight;
+        }
+
+        if (currentConversation) {
+            loadConversation(currentConversation);
+        }
+    </script>
+
+</body>
+
+</html>
